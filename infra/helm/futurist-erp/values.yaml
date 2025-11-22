@@ -1,0 +1,13 @@
+replicaCount: 1
+
+image:
+  repositoryPrefix: "<DOCKERHUB_USERNAME>"  # replace with your Docker Hub username or set in CI as secret
+  tag: latest
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80
+
+postgres:
+  enabled: false

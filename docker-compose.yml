@@ -1,0 +1,49 @@
+version: '3.8'
+services:
+  postgres:
+    image: postgres:15
+    environment:
+      POSTGRES_USER: erp
+      POSTGRES_PASSWORD: erp
+      POSTGRES_DB: erp_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+
+  auth:
+    build: ./services/auth-service
+    ports:
+      - "8001:8000"
+    environment:
+      DATABASE_URL: postgres://erp:erp@postgres:5432/erp_db
+    depends_on:
+      - postgres
+
+  inventory:
+    build: ./services/inventory-service
+    ports:
+      - "8002:8000"
+    environment:
+      DATABASE_URL: postgres://erp:erp@postgres:5432/erp_db
+    depends_on:
+      - postgres
+
+  ai:
+    build: ./services/ai-service
+    ports:
+      - "8003:8000"
+    depends_on:
+      - auth
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth
+      - inventory
+      - ai
+
+volumes:
+  pgdata:

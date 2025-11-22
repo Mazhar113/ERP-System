@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: erp
+          POSTGRES_PASSWORD: erp
+          POSTGRES_DB: erp_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install backend deps and run linters
+        run: |
+          pip install --upgrade pip
+          pip install flake8
+          flake8 || true
+
+      - name: Build Docker Compose services
+        run: |
+          docker-compose build
+
+      - name: Start services
+        run: |
+          docker-compose up -d
+      - name: Run smoke tests
+        run: |
+          sleep 5
+          curl --retry 5 --retry-delay 2 --fail http://localhost:8001/health
+          curl --retry 5 --retry-delay 2 --fail http://localhost:8002/health
+          curl --retry 5 --retry-delay 2 --fail http://localhost:8003/health
+
+      - name: Tear down
+        run: docker-compose down -v
